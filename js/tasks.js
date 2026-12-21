@@ -17,7 +17,15 @@ export function initTasks() {
   const search = $('#task-search'), clear = $('#search-clear');
   search.addEventListener('input', () => { query = search.value; clear.classList.toggle('hidden', !query); renderTasks(); });
   clear.addEventListener('click', () => { search.value = ''; query = ''; clear.classList.add('hidden'); renderTasks(); search.focus(); });
-
+    const box = $('#search-box'), toggle = $('#search-toggle');
+  toggle.addEventListener('click', () => {
+    const show = box.classList.contains('hidden');
+    box.classList.toggle('hidden', !show);
+    toggle.setAttribute('aria-expanded', String(show));
+    if (show) search.focus();
+    else { search.value = ''; query = ''; clear.classList.add('hidden'); renderTasks(); }
+  });
+  
   $('#form-task').addEventListener('submit', async e => {
     e.preventDefault();
     const input = $('#input-title');
