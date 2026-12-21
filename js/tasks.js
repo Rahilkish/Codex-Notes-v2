@@ -137,6 +137,7 @@ function taskRow(t) {
 }
 
 function setQuery(q) {
+  $('#search-box').classList.remove('hidden'); $('#search-toggle').setAttribute('aria-expanded', 'true');
   $('#task-search').value = q; query = q; $('#search-clear').classList.remove('hidden'); renderTasks();
 }
 
