@@ -115,7 +115,7 @@ label { display: block; font-size: 0.85rem; color: var(--muted); margin: 12px 0 
 .empty { padding: 20px 4px; color: var(--muted); }
 
 .task {
-  display: flex; align-items: flex-start; gap: 4px; padding: 6px 0; border-bottom: 1px solid var(--border);
+  display: flex; align-items: flex-start; gap: 4px; padding: 3px 0; border-bottom: 1px solid var(--border);
 }
 .task[data-decay="aging"] { border-left: 3px solid #C9A66B; padding-left: 8px; }
 .task[data-decay="old"] { border-left: 3px solid var(--danger); padding-left: 8px; }
@@ -126,9 +126,9 @@ label { display: block; font-size: 0.85rem; color: var(--muted); margin: 12px 0 
 .check span { width: 24px; height: 24px; border: 2px solid var(--muted); border-radius: 7px; background: #fff; display: block; }
 .check[aria-pressed="true"] span { background: var(--accent); border-color: var(--accent); position: relative; }
 .check[aria-pressed="true"] span::after { content: ""; position: absolute; left: 6px; top: 1px; width: 6px; height: 12px; border: solid #fff; border-width: 0 2.5px 2.5px 0; transform: rotate(45deg); }
-.task-body { flex: 1; min-width: 0; padding: 10px 0; }
+.task-body { flex: 1; min-width: 0; padding: 7px 0; }
 .task-title { overflow-wrap: anywhere; }
-.task-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 4px; font-size: 0.8rem; color: var(--muted); }
+.task-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 2px; font-size: 0.8rem; color: var(--muted); }
 .chip {
   display: inline-flex; align-items: center; gap: 4px; padding: 2px 10px; min-height: 26px;
   background: var(--surface); border: 1px solid var(--border); border-radius: 999px;
@@ -136,7 +136,7 @@ label { display: block; font-size: 0.85rem; color: var(--muted); margin: 12px 0 
 }
 button.chip { cursor: pointer; }
 .chip .x { background: none; border: none; padding: 0 0 0 2px; margin: 0; font: inherit; color: var(--muted); cursor: pointer; min-width: 22px; min-height: 22px; }
-.today-toggle { background: none; border: none; font: inherit; font-size: 0.8rem; color: var(--muted); padding: 8px 4px; min-height: 32px; cursor: pointer; }
+.today-toggle { background: none; border: none; font: inherit; font-size: 0.8rem; color: var(--muted); padding: 4px; min-height: 28px; cursor: pointer; }
 .today-toggle[aria-pressed="true"] { color: var(--accent); font-weight: 600; }
 .badge { font-size: 0.75rem; padding: 1px 8px; border-radius: 6px; background: var(--surface-2); color: var(--text); }
 
