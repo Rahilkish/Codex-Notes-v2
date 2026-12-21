@@ -33,7 +33,12 @@
     <main id="main">
       <!-- DAILY TASKS -->
       <section id="view-tasks" class="view" aria-labelledby="h-tasks">
-        <h1 id="h-tasks">Daily Tasks</h1>
+        <div class="view-head">
+          <h1 id="h-tasks">Daily Tasks</h1>
+          <button id="search-toggle" class="icon-btn" type="button" aria-label="Search tasks" aria-expanded="false" aria-controls="search-box">
+            <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5 5"/></svg>
+          </button>
+        </div>
 
         <div class="progress-block">
           <p id="progress-text" class="progress-text" aria-live="polite">No daily tasks yet</p>
