@@ -224,7 +224,7 @@ function aboutSection() {
     h('p', {}, h('strong', { text: 'Harshita’s Gift' })),
     h('p', { text: 'A gift from Kiara' }),
     h('p', { class: 'muted small' }, 'Made by ',
-      h('a', { href: 'YOUR-LINK-HERE', target: '_blank', rel: 'noopener noreferrer' }, 'Rahil')),
+      h('a', { href: 'https://www.instagram.com/rahil_kishnani/', target: '_blank', rel: 'noopener noreferrer' }, 'Rahil')),
     h('p', { class: 'muted small', text: `Version ${APP_VERSION}` }),
     h('div', { class: 'row row-wrap' },
       h('button', { type: 'button', class: 'btn', onclick: () => { closeDialog($('#dlg-settings')); showSplash(); } }, 'Show welcome screen'),
