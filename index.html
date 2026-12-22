@@ -76,7 +76,16 @@
 
       <!-- FIELD NOTES -->
       <section id="view-field-notes" class="view hidden" aria-labelledby="h-notes">
-        <h1 id="h-notes">Field Notes</h1>
+        <div class="view-head">
+  <h1 id="h-notes">Field Notes</h1>
+            <button id="notes-search-toggle" class="icon-btn" type="button" aria-label="Search notes" aria-expanded="false" aria-controls="notes-search-box">
+            <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5 5"/></svg>
+          </button>
+        </div>
+        <div id="notes-search-box" class="search hidden">
+          <input id="notes-search" type="search" placeholder="Search notes" aria-label="Search field notes" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" />
+          <button id="notes-search-clear" class="icon-btn hidden" type="button" aria-label="Clear search">✕</button>
+        </div>
         <form id="form-note" class="card-form">
           <label class="sr-only" for="input-note">Note</label>
           <textarea id="input-note" placeholder="What are you noticing right now?" maxlength="140" rows="3"></textarea>
