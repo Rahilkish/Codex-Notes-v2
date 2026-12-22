@@ -19,7 +19,7 @@
 <body>
   <div id="app">
     <header id="topbar">
-      <span class="brand">Harshita's Codex</span>
+      <span class="brand">Codex</span>
       <button id="sync-pill" class="pill" type="button" aria-label="Sync status. Opens settings">
         <span class="dot" aria-hidden="true"></span><span id="sync-text">Starting…</span>
       </button>
@@ -33,12 +33,7 @@
     <main id="main">
       <!-- DAILY TASKS -->
       <section id="view-tasks" class="view" aria-labelledby="h-tasks">
-        <div class="view-head">
-          <h1 id="h-tasks">Daily Tasks</h1>
-          <button id="search-toggle" class="icon-btn" type="button" aria-label="Search tasks" aria-expanded="false" aria-controls="search-box">
-            <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5 5"/></svg>
-          </button>
-        </div>
+        <h1 id="h-tasks">Daily Tasks</h1>
 
         <div class="progress-block">
           <p id="progress-text" class="progress-text" aria-live="polite">No daily tasks yet</p>
@@ -47,10 +42,6 @@
           </div>
         </div>
 
-        <div id="search-box" class="search hidden">
-          <input id="task-search" type="search" placeholder="Search tasks or tags" aria-label="Search tasks and tags" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" />
-          <button id="search-clear" class="icon-btn hidden" type="button" aria-label="Clear search">✕</button>
-        </div>
 
         <form id="form-task" class="card-form" autocomplete="off">
           <label class="sr-only" for="input-title">New task</label>
@@ -77,8 +68,8 @@
       <!-- FIELD NOTES -->
       <section id="view-field-notes" class="view hidden" aria-labelledby="h-notes">
         <div class="view-head">
-  <h1 id="h-notes">Field Notes</h1>
-            <button id="notes-search-toggle" class="icon-btn" type="button" aria-label="Search notes" aria-expanded="false" aria-controls="notes-search-box">
+          <h1 id="h-notes">Field Notes</h1>
+          <button id="notes-search-toggle" class="icon-btn" type="button" aria-label="Search notes" aria-expanded="false" aria-controls="notes-search-box">
             <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5 5"/></svg>
           </button>
         </div>
@@ -213,7 +204,7 @@
       <h2 id="splash-title">Harshita's Gift</h2>
       <p class="gift-line">A gift from Kiara</p>
       <button id="splash-continue" class="btn btn-primary btn-lg" type="button">Get started</button>
-      <p class="credit">Made by <a href="https://www.instagram.com/rahil_kishnani/" target="_blank" rel="noopener noreferrer">Rahil</a></p>
+      <p class="credit">Made by <a href="YOUR-LINK-HERE" target="_blank" rel="noopener noreferrer">Rahil</a></p>
     </div>
   </div>
 
