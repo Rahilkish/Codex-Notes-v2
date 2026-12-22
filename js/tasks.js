@@ -14,11 +14,6 @@ export function initTasks() {
   newTags = createTagEditor($('#new-task-tags'));
   editTags = createTagEditor($('#edit-task-tags'));
 
-  const search = $('#task-search'), clear = $('#search-clear');
-  search.addEventListener('input', () => { query = search.value; clear.classList.toggle('hidden', !query); renderTasks(); });
-  clear.addEventListener('click', () => { search.value = ''; query = ''; clear.classList.add('hidden'); renderTasks(); search.focus(); });
-    const box = $('#search-box'), toggle = $('#search-toggle');
-  toggle.addEventListener('click', () => {
     const show = box.classList.contains('hidden');
     box.classList.toggle('hidden', !show);
     toggle.setAttribute('aria-expanded', String(show));
@@ -114,7 +109,7 @@ export function renderTasks() {
 function taskRow(t) {
   const decay = decayLevel(t);
   const meta = h('div', { class: 'task-meta' },
-    ...t.tags.map(tag => h('button', { type: 'button', class: 'chip', 'aria-label': `Search tag ${tag}`, onclick: () => setQuery(tag) }, tag)),
+    ...t.tags.map(tag => h('span', { class: 'chip', text: tag })),
     t.parentGoalLabel ? h('span', { class: 'badge', text: t.parentGoalLabel }) : null,
     h('span', { text: t.weight }),
     decay !== 'fresh' ? h('span', { class: 'badge', text: decay === 'aging' ? 'ageing' : 'overdue' }) : null,
@@ -136,10 +131,6 @@ function taskRow(t) {
   );
 }
 
-function setQuery(q) {
-  $('#search-box').classList.remove('hidden'); $('#search-toggle').setAttribute('aria-expanded', 'true');
-  $('#task-search').value = q; query = q; $('#search-clear').classList.remove('hidden'); renderTasks();
-}
 
 function openEdit(id) {
   const rec = store.get(id); if (!rec) return;
