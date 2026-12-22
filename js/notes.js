@@ -8,8 +8,8 @@ import { toast, confirmDialog } from './dialogs.js';
 const MAX_RECORD_SECONDS = 180;
 let pendingPhoto = null, pendingPhotoUrl = null;
 let pendingAudio = null, pendingAudioUrl = null, previewAudio = null;
-let recorder = null, recStream = null, isRecording = false, recTimer = null;
 let noteQuery = '';
+let recorder = null, recStream = null, isRecording = false, recTimer = null;
 const urlCache = new Map();      // attachment id -> object URL
 const audioCache = new Map();    // attachment id -> HTMLAudioElement
 
@@ -164,12 +164,12 @@ export function initNotes() {
   nSearch.addEventListener('input', () => { noteQuery = nSearch.value; nClear.classList.toggle('hidden', !noteQuery); renderNotes(); });
   nClear.addEventListener('click', () => { nSearch.value = ''; noteQuery = ''; nClear.classList.add('hidden'); renderNotes(); nSearch.focus(); });
   nToggle.addEventListener('click', () => {
-  const show = nBox.classList.contains('hidden');
-  nBox.classList.toggle('hidden', !show);
-  nToggle.setAttribute('aria-expanded', String(show));
-  if (show) nSearch.focus();
-  else { nSearch.value = ''; noteQuery = ''; nClear.classList.add('hidden'); renderNotes(); }
-});
+    const show = nBox.classList.contains('hidden');
+    nBox.classList.toggle('hidden', !show);
+    nToggle.setAttribute('aria-expanded', String(show));
+    if (show) nSearch.focus();
+    else { nSearch.value = ''; noteQuery = ''; nClear.classList.add('hidden'); renderNotes(); }
+  });
   const ta = $('#input-note');
   ta.addEventListener('input', () => { $('#char-count').textContent = `${ta.value.length} / 140`; });
   $('#camera-input').addEventListener('change', e => { onPhoto(e.target.files[0]); e.target.value = ''; });
