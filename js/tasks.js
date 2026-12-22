@@ -1,10 +1,9 @@
 // Daily Tasks: add / edit / complete / renew / delete, tags, search, daily progress.
 import * as store from './store.js';
 import { $, h, uid, startOfLocalDay } from './util.js';
-import { dailyProgress, matchesSearch, decayLevel } from './logic.js';
+import { dailyProgress, decayLevel } from './logic.js';
 import { toast, confirmDialog, createTagEditor, refreshTagSuggestions, openDialog, closeDialog } from './dialogs.js';
 
-let query = '';
 let newTags, editTags, editingId = null;
 let doneOpen = false, archivedOpen = false;
 
@@ -14,13 +13,6 @@ export function initTasks() {
   newTags = createTagEditor($('#new-task-tags'));
   editTags = createTagEditor($('#edit-task-tags'));
 
-    const show = box.classList.contains('hidden');
-    box.classList.toggle('hidden', !show);
-    toggle.setAttribute('aria-expanded', String(show));
-    if (show) search.focus();
-    else { search.value = ''; query = ''; clear.classList.add('hidden'); renderTasks(); }
-  });
-  
   $('#form-task').addEventListener('submit', async e => {
     e.preventDefault();
     const input = $('#input-title');
@@ -35,7 +27,6 @@ export function initTasks() {
     try { await store.save('task', uid('t'), data); }
     catch (err) { return storageError(err); }
     input.value = ''; newTags.setTags([]);
-    if (query && !matchesSearch(data, query)) toast('Task added (hidden by the current search).');
     input.focus();
   });
 
@@ -93,13 +84,13 @@ export function renderTasks() {
   refreshTagSuggestions(recs.flatMap(r => r.data.tags));
 
   const open = recs.filter(r => !r.data.archived && !r.data.completed).map(view).sort((a, b) => a.createdAt - b.createdAt);
-  const shown = open.filter(t => matchesSearch(t, query));
+  const shown = open;
   const list = $('#task-list');
   const kids = [];
   const today = shown.filter(t => t.today), other = shown.filter(t => !t.today);
   if (today.length) { kids.push(h('li', { class: 'section-h', 'aria-hidden': 'true' }, 'Today'), ...today.map(taskRow)); }
   if (other.length) { kids.push(h('li', { class: 'section-h', 'aria-hidden': 'true' }, today.length ? 'Other' : 'All tasks'), ...other.map(taskRow)); }
-  if (!shown.length) kids.push(h('li', { class: 'empty' }, open.length ? 'No tasks match your search.' : 'No tasks yet. Add your first one above.'));
+  if (!shown.length) kids.push(h('li', { class: 'empty' }, 'No tasks yet. Add your first one above.'));
   list.replaceChildren(...kids);
 
   renderDoneTray(recs);
@@ -130,7 +121,6 @@ function taskRow(t) {
     h('button', { type: 'button', class: 'icon-btn', 'aria-label': `Edit: ${t.title}`, onclick: () => openEdit(t.id) }, '✎'),
   );
 }
-
 
 function openEdit(id) {
   const rec = store.get(id); if (!rec) return;
