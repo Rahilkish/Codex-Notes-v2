@@ -9,6 +9,7 @@ const MAX_RECORD_SECONDS = 180;
 let pendingPhoto = null, pendingPhotoUrl = null;
 let pendingAudio = null, pendingAudioUrl = null, previewAudio = null;
 let recorder = null, recStream = null, isRecording = false, recTimer = null;
+let noteQuery = '';
 const urlCache = new Map();      // attachment id -> object URL
 const audioCache = new Map();    // attachment id -> HTMLAudioElement
 
@@ -158,6 +159,17 @@ async function saveNote(e) {
 }
 
 export function initNotes() {
+  const nSearch = $('#notes-search'), nClear = $('#notes-search-clear');
+  const nBox = $('#notes-search-box'), nToggle = $('#notes-search-toggle');
+  nSearch.addEventListener('input', () => { noteQuery = nSearch.value; nClear.classList.toggle('hidden', !noteQuery); renderNotes(); });
+  nClear.addEventListener('click', () => { nSearch.value = ''; noteQuery = ''; nClear.classList.add('hidden'); renderNotes(); nSearch.focus(); });
+  nToggle.addEventListener('click', () => {
+  const show = nBox.classList.contains('hidden');
+  nBox.classList.toggle('hidden', !show);
+  nToggle.setAttribute('aria-expanded', String(show));
+  if (show) nSearch.focus();
+  else { nSearch.value = ''; noteQuery = ''; nClear.classList.add('hidden'); renderNotes(); }
+});
   const ta = $('#input-note');
   ta.addEventListener('input', () => { $('#char-count').textContent = `${ta.value.length} / 140`; });
   $('#camera-input').addEventListener('change', e => { onPhoto(e.target.files[0]); e.target.value = ''; });
@@ -187,9 +199,11 @@ export function initNotes() {
 
 // ───────────── list ─────────────
 export function renderNotes() {
-  const notes = store.all('note').sort((a, b) => b.created_at - a.created_at);
+  const terms = noteQuery.toLowerCase().split(/\s+/).filter(Boolean);
+  const all = store.all('note').sort((a, b) => b.created_at - a.created_at);
+  const notes = all.filter(n => terms.every(t => (n.data.text || '').toLowerCase().includes(t)));
   const list = $('#notes-list');
-  if (!notes.length) { list.replaceChildren(h('li', { class: 'empty' }, 'No field notes yet.')); return; }
+  if (!notes.length) { list.replaceChildren(h('li', { class: 'empty' }, all.length ? 'No notes match your search.' : 'No field notes yet.')); return; }
   list.replaceChildren(...notes.map(noteRow));
 }
 
