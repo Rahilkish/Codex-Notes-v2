@@ -1,29 +1,25 @@
-// Daily Tasks: add (round + button) / edit / complete / renew / delete, description, sub tasks, manual progress slider.
+// Daily Tasks: add (round + button) / edit / complete / renew / delete, description, sub tasks, a manual progress slider per task.
 import * as store from './store.js';
 import { $, h, uid, startOfLocalDay } from './util.js';
 import { decayLevel } from './logic.js';
 import { toast, confirmDialog, createSubtaskEditor, openDialog, closeDialog } from './dialogs.js';
 import { createSlider } from './slider.js';
 
-const DAILY_ID = 'cfg_daily_progress';   // internal settings record (an 'item' under goalId "__daily__"; never shown as a checklist item)
-let slider, addSubs, editSubs, editingId = null;
+let renderPending = false;   // a redraw was requested while a progress handle was being dragged
+let addSubs, editSubs, editingId = null;
 let doneOpen = false, archivedOpen = false;
 const expandedSubs = new Set();
 
 const view = rec => ({ id: rec.id, ...rec.data, createdAt: rec.data.createdAt || rec.created_at });
-const readDaily = () => { const r = store.get(DAILY_ID); return r && !r.deleted ? (r.data.pct || 0) : 0; };
 
 export function initTasks() {
-  slider = createSlider($('#daily-slider'), {
-    label: 'Daily progress', value: readDaily(),
-    onCommit: v => store.save('item', DAILY_ID, { goalId: '__daily__', label: 'Daily progress', done: false, order: 0, pct: v }).catch(storageError),
-  });
   addSubs = createSubtaskEditor($('#add-subs'));
   editSubs = createSubtaskEditor($('#edit-subs'));
 
   // ── add (round + button) ──
   $('#fab').addEventListener('click', () => {
     $('#add-title').value = ''; $('#add-desc').value = ''; addSubs.setSubtasks([]);
+    $('#add-weight').value = 'solid';
     openDialog($('#dlg-add'));
     $('#add-title').focus();
   });
@@ -33,7 +29,7 @@ export function initTasks() {
     if (!title) return;
     const data = {
       title, description: $('#add-desc').value.trim(), subtasks: addSubs.getSubtasks(),
-      weight: 'solid', today: false, tags: [],
+      weight: $('#add-weight').value, progress: 0, today: false, tags: [],
       completed: false, completedAt: null, archived: false, renewedAt: null, decayExempt: false,
       parentGoalId: null, parentGoalLabel: null, createdAt: Date.now(),
     };
@@ -61,8 +57,7 @@ export function initTasks() {
 
   store.onChange(info => {
     if (info.syncMarker) return;
-    if (!info.ids) { slider.setValue(readDaily()); renderTasks(); return; }
-    if (info.ids.includes(DAILY_ID)) slider.setValue(readDaily());
+    if (!info.ids) { renderTasks(); return; }
     if (info.ids.some(id => (store.get(id) || {}).kind === 'task')) renderTasks();
   });
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { runDecay(); renderTasks(); } });
@@ -85,16 +80,21 @@ export async function runDecay() {
 }
 
 export function renderTasks() {
-  slider.setValue(readDaily());
+  const list = $('#task-list');
+  // Redrawing would pull the handle out from under the finger, so wait until the drag ends.
+  if (list.querySelector('.s-thumb.dragging')) { renderPending = true; return; }
+  renderPending = false;
+  const focused = list.contains(document.activeElement) && document.activeElement.classList.contains('s-thumb')
+    ? document.activeElement.closest('.task').dataset.id : null;
   const recs = store.all('task');
   const open = recs.filter(r => !r.data.archived && !r.data.completed).map(view).sort((a, b) => a.createdAt - b.createdAt);
-  const list = $('#task-list');
   const kids = [];
   const today = open.filter(t => t.today), other = open.filter(t => !t.today);
   if (today.length) kids.push(h('li', { class: 'section-h', 'aria-hidden': 'true' }, 'Today'), ...today.map(taskRow));
   if (other.length) kids.push(h('li', { class: 'section-h', 'aria-hidden': 'true' }, today.length ? 'Other' : 'All tasks'), ...other.map(taskRow));
   if (!open.length) kids.push(h('li', { class: 'empty' }, 'No tasks yet. Tap the + button to add one.'));
   list.replaceChildren(...kids);
+  if (focused) list.querySelector(`.task[data-id="${CSS.escape(focused)}"] .s-thumb`)?.focus({ preventScroll: true });
   renderDoneTray(recs);
   renderArchivedTray(recs);
 }
@@ -133,7 +133,17 @@ function taskRow(t) {
       h('span', { class: 'sub-text', text: s.text }))))
     : null;
 
-  return h('li', { class: 'task', dataset: { decay } },
+  const sliderMount = h('div', { class: 'task-slider' });
+  createSlider(sliderMount, {
+    label: `Progress: ${t.title}`, value: t.progress || 0,
+    onCommit: v => { renderPending = false; act(t.id, d => ({ ...d, progress: v })); },
+  });
+  // Runs after the slider's own handlers: catch up on a redraw if the drag ended without saving.
+  for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) {
+    sliderMount.querySelector('.s-thumb').addEventListener(type, () => { if (renderPending) renderTasks(); });
+  }
+
+  return h('li', { class: 'task', dataset: { decay, id: t.id } },
     h('button', {
       type: 'button', class: 'check', 'aria-pressed': 'false', 'aria-label': `Mark done: ${t.title}`,
       onclick: () => act(t.id, d => ({ ...d, completed: true, completedAt: Date.now() })),
@@ -141,7 +151,7 @@ function taskRow(t) {
     h('div', { class: 'task-body' },
       h('div', { class: 'task-title', text: t.title }),
       t.description ? h('div', { class: 'task-desc', text: t.description }) : null,
-      meta, subList),
+      meta, sliderMount, subList),
     decay !== 'fresh'
       ? h('button', { type: 'button', class: 'btn btn-quiet', 'aria-label': `Renew: ${t.title}`, onclick: () => act(t.id, d => ({ ...d, renewedAt: Date.now() })) }, 'Renew')
       : null,
