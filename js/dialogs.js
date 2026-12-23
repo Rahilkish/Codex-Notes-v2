@@ -1,5 +1,6 @@
 import { $, h } from './util.js';
-import { cleanTags } from './logic.js';
+import { cleanTags, cleanSubtasks } from './logic.js';
+import { uid } from './util.js';
 
 // ── Toasts ──
 export function toast(message, { action = null, onAction = null, duration = 4500 } = {}) {
@@ -83,4 +84,39 @@ export function refreshTagSuggestions(allTags) {
   if (!dl) return;
   const uniq = cleanTags(allTags);
   dl.replaceChildren(...uniq.map(t => h('option', { value: t })));
+}
+
+// ── Sub-task editor: hidden until "+ Add sub task" is pressed, so it takes no room by default ──
+export function createSubtaskEditor(mount, initial = []) {
+  let subs = cleanSubtasks(initial);
+  let open = false;
+  const toggle = h('button', { type: 'button', class: 'btn btn-quiet sub-toggle', 'aria-expanded': 'false' });
+  const list = h('ul', { class: 'sub-edit-list' });
+  const input = h('input', { type: 'text', maxlength: 120, placeholder: 'Sub task', 'aria-label': 'New sub task', enterkeyhint: 'done', autocomplete: 'off' });
+  const addBtn = h('button', { type: 'button', class: 'btn', 'aria-label': 'Add this sub task' }, 'Add');
+  const panel = h('div', { class: 'sub-panel hidden' }, list, h('div', { class: 'row' }, input, addBtn));
+  mount.replaceChildren(h('div', { class: 'sub-editor' }, toggle, panel));
+
+  function render() {
+    toggle.textContent = `${subs.length ? `Sub tasks (${subs.length})` : '+ Add sub task'} ${subs.length || open ? (open ? '▴' : '▾') : ''}`.trim();
+    toggle.setAttribute('aria-expanded', String(open));
+    panel.classList.toggle('hidden', !open);
+    list.replaceChildren(...subs.map(s => h('li', {}, h('span', { class: 'grow', text: s.text }),
+      h('button', { type: 'button', class: 'icon-btn', 'aria-label': `Remove sub task ${s.text}`, onclick: () => { subs = subs.filter(x => x.id !== s.id); render(); } }, '✕'))));
+  }
+  function commit() {
+    const text = input.value.trim();
+    if (!text) { input.value = ''; return; }
+    subs = cleanSubtasks([...subs, { id: uid('s'), text, done: false }]);
+    input.value = '';
+    render();
+  }
+  toggle.addEventListener('click', () => { open = !open; render(); if (open) input.focus(); });
+  addBtn.addEventListener('click', () => { commit(); input.focus(); });
+  input.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); commit(); } });
+  render();
+  return {
+    getSubtasks: () => { commit(); return subs.map(s => ({ ...s })); },
+    setSubtasks: arr => { subs = cleanSubtasks(arr); open = false; input.value = ''; render(); },
+  };
 }
