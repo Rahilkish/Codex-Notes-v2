@@ -22,6 +22,7 @@ function initNav() {
     btn.setAttribute('aria-current', 'page');
     $$('.view').forEach(v => v.classList.add('hidden'));
     $(`#view-${btn.dataset.view}`).classList.remove('hidden');
+    $('#fab').classList.toggle('hidden', btn.dataset.view !== 'tasks');
     $('#main').scrollTop = 0;
   }));
 }
