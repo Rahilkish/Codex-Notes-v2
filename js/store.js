@@ -1,6 +1,6 @@
 // Local-first data layer: IndexedDB (records + attachment blobs + meta), in-memory cache for rendering,
 // legacy localStorage migration, merge rules shared by sync and import, and backup export/import.
-import { cleanTags } from './logic.js';
+import { cleanTags, cleanSubtasks, clampPct } from './logic.js';
 import { dataUrlToBlob, blobToDataUrl, stableStringify, normMime } from './util.js';
 
 export const SCHEMA_VERSION = 1;
@@ -118,6 +118,8 @@ export function sanitize(kind, d = {}) {
     case 'task':
       return {
         title: str(d.title, 120),
+        description: str(d.description, 500),
+        subtasks: cleanSubtasks(d.subtasks),
         weight: ['light', 'solid', 'heavy'].includes(d.weight) ? d.weight : 'solid',
         today: !!d.today,
         tags: cleanTags(d.tags),
@@ -131,11 +133,12 @@ export function sanitize(kind, d = {}) {
         createdAt: num(d.createdAt, 0),
       };
     case 'goal':
-      return { title: str(d.title, 100), description: str(d.description, 300), color: nstr(d.color, 16) };
+      return { title: str(d.title, 100), description: str(d.description, 300), color: nstr(d.color, 16), progress: clampPct(d.progress) };
     case 'item':
       return {
         goalId: str(d.goalId, 100), label: str(d.label, 200), done: !!d.done,
         order: num(d.order, 0), linkedTaskId: nstr(d.linkedTaskId, 100),
+        ...(d.pct !== undefined ? { pct: clampPct(d.pct) } : {}),   // only the internal "daily progress" setting record uses this
       };
     case 'note':
       return { text: str(d.text, 500), photoId: nstr(d.photoId, 120), audioId: nstr(d.audioId, 120) };
@@ -466,7 +469,7 @@ export function parseBackup(text) {
 export function summarise(records) {
   const live = records.filter(r => !r.deleted);
   const n = k => live.filter(r => r.kind === k).length;
-  return { tasks: n('task'), goals: n('goal'), items: n('item'), notes: n('note'), attachments: n('att') };
+  return { tasks: n('task'), goals: n('goal'), items: live.filter(r => r.kind === 'item' && r.data.goalId !== '__daily__').length, notes: n('note'), attachments: n('att') };
 }
 
 /**
