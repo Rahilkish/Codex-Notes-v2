@@ -35,30 +35,7 @@
       <section id="view-tasks" class="view" aria-labelledby="h-tasks">
         <h1 id="h-tasks">Daily Tasks</h1>
 
-        <div class="progress-block">
-          <p id="progress-text" class="progress-text" aria-live="polite">No daily tasks yet</p>
-          <div id="progress-bar" class="bar" role="progressbar" aria-label="Daily tasks completed" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
-            <div id="progress-fill" class="bar-fill"></div>
-          </div>
-        </div>
-
-
-        <form id="form-task" class="card-form" autocomplete="off">
-          <label class="sr-only" for="input-title">New task</label>
-          <div class="row">
-            <input id="input-title" type="text" placeholder="Add a daily task" maxlength="120" required />
-            <button type="submit" class="btn btn-primary">Add</button>
-          </div>
-          <div class="row row-wrap">
-            <div id="new-task-tags" class="grow"></div>
-            <label class="sr-only" for="input-weight">Effort</label>
-            <select id="input-weight">
-              <option value="light">Light</option>
-              <option value="solid" selected>Solid</option>
-              <option value="heavy">Heavy</option>
-            </select>
-          </div>
-        </form>
+        <div id="daily-slider" class="progress-block"></div>
 
         <ul id="task-list" class="list"></ul>
         <div id="done-tray"></div>
@@ -116,6 +93,10 @@
       </section>
     </main>
 
+    <button id="fab" class="fab" type="button" aria-label="Add a task">
+      <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+    </button>
+
     <nav id="nav" aria-label="Sections">
       <button class="nav-btn" type="button" data-view="tasks" aria-current="page">Daily Tasks</button>
       <button class="nav-btn" type="button" data-view="field-notes">Field Notes</button>
@@ -125,14 +106,32 @@
 
   <datalist id="tag-suggestions"></datalist>
 
+  <!-- Add task (opened by the round + button) -->
+  <dialog id="dlg-add" aria-labelledby="dlg-add-h">
+    <form method="dialog" id="form-add-task" autocomplete="off">
+      <h2 id="dlg-add-h">New task</h2>
+      <label for="add-title">Task name</label>
+      <input id="add-title" type="text" maxlength="120" required />
+      <label for="add-desc">Description (optional)</label>
+      <textarea id="add-desc" maxlength="500" rows="3"></textarea>
+      <div id="add-subs"></div>
+      <div class="dlg-actions">
+        <span class="grow"></span>
+        <button type="button" class="btn" id="add-cancel">Cancel</button>
+        <button type="submit" class="btn btn-primary">Add task</button>
+      </div>
+    </form>
+  </dialog>
+
   <!-- Task edit -->
   <dialog id="dlg-task" aria-labelledby="dlg-task-h">
     <form method="dialog" id="form-edit-task">
       <h2 id="dlg-task-h">Edit task</h2>
-      <label for="edit-task-title">Task</label>
+      <label for="edit-task-title">Task name</label>
       <input id="edit-task-title" type="text" maxlength="120" required />
-      <label>Tags</label>
-      <div id="edit-task-tags"></div>
+      <label for="edit-task-desc">Description (optional)</label>
+      <textarea id="edit-task-desc" maxlength="500" rows="3"></textarea>
+      <div id="edit-subs"></div>
       <label for="edit-task-weight">Effort</label>
       <select id="edit-task-weight"><option value="light">Light</option><option value="solid">Solid</option><option value="heavy">Heavy</option></select>
       <div class="dlg-actions">
