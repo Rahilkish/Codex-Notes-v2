@@ -1,43 +1,54 @@
-// Daily Tasks: add / edit / complete / renew / delete, tags, search, daily progress.
+// Daily Tasks: add (round + button) / edit / complete / renew / delete, description, sub tasks, manual progress slider.
 import * as store from './store.js';
 import { $, h, uid, startOfLocalDay } from './util.js';
-import { dailyProgress, decayLevel } from './logic.js';
-import { toast, confirmDialog, createTagEditor, refreshTagSuggestions, openDialog, closeDialog } from './dialogs.js';
+import { decayLevel } from './logic.js';
+import { toast, confirmDialog, createSubtaskEditor, openDialog, closeDialog } from './dialogs.js';
+import { createSlider } from './slider.js';
 
-let newTags, editTags, editingId = null;
+const DAILY_ID = 'cfg_daily_progress';   // internal settings record (an 'item' under goalId "__daily__"; never shown as a checklist item)
+let slider, addSubs, editSubs, editingId = null;
 let doneOpen = false, archivedOpen = false;
+const expandedSubs = new Set();
 
 const view = rec => ({ id: rec.id, ...rec.data, createdAt: rec.data.createdAt || rec.created_at });
+const readDaily = () => { const r = store.get(DAILY_ID); return r && !r.deleted ? (r.data.pct || 0) : 0; };
 
 export function initTasks() {
-  newTags = createTagEditor($('#new-task-tags'));
-  editTags = createTagEditor($('#edit-task-tags'));
+  slider = createSlider($('#daily-slider'), {
+    label: 'Daily progress', value: readDaily(),
+    onCommit: v => store.save('item', DAILY_ID, { goalId: '__daily__', label: 'Daily progress', done: false, order: 0, pct: v }).catch(storageError),
+  });
+  addSubs = createSubtaskEditor($('#add-subs'));
+  editSubs = createSubtaskEditor($('#edit-subs'));
 
-  $('#form-task').addEventListener('submit', async e => {
-    e.preventDefault();
-    const input = $('#input-title');
-    const title = input.value.trim();
+  // ── add (round + button) ──
+  $('#fab').addEventListener('click', () => {
+    $('#add-title').value = ''; $('#add-desc').value = ''; addSubs.setSubtasks([]);
+    openDialog($('#dlg-add'));
+    $('#add-title').focus();
+  });
+  $('#add-cancel').addEventListener('click', () => closeDialog($('#dlg-add')));
+  $('#form-add-task').addEventListener('submit', async () => {
+    const title = $('#add-title').value.trim();
     if (!title) return;
-    const tags = newTags.getTags();
     const data = {
-      title, weight: $('#input-weight').value, today: false, tags,
+      title, description: $('#add-desc').value.trim(), subtasks: addSubs.getSubtasks(),
+      weight: 'solid', today: false, tags: [],
       completed: false, completedAt: null, archived: false, renewedAt: null, decayExempt: false,
       parentGoalId: null, parentGoalLabel: null, createdAt: Date.now(),
     };
-    try { await store.save('task', uid('t'), data); }
-    catch (err) { return storageError(err); }
-    input.value = ''; newTags.setTags([]);
-    input.focus();
+    try { await store.save('task', uid('t'), data); } catch (err) { storageError(err); }
   });
 
-  // edit dialog
+  // ── edit ──
   $('#form-edit-task').addEventListener('submit', async () => {
     if (!editingId) return;
     const title = $('#edit-task-title').value.trim();
     if (!title) return;
-    const tags = editTags.getTags();
+    const description = $('#edit-task-desc').value.trim();
+    const subtasks = editSubs.getSubtasks();
     const weight = $('#edit-task-weight').value;
-    try { await store.update(editingId, d => ({ ...d, title, tags, weight })); } catch (err) { storageError(err); }
+    try { await store.update(editingId, d => ({ ...d, title, description, subtasks, weight })); } catch (err) { storageError(err); }
     editingId = null;
   });
   $('#edit-task-cancel').addEventListener('click', () => { editingId = null; closeDialog($('#dlg-task')); });
@@ -50,7 +61,9 @@ export function initTasks() {
 
   store.onChange(info => {
     if (info.syncMarker) return;
-    if (!info.ids || info.ids.some(id => (store.get(id) || {}).kind === 'task')) renderTasks();
+    if (!info.ids) { slider.setValue(readDaily()); renderTasks(); return; }
+    if (info.ids.includes(DAILY_ID)) slider.setValue(readDaily());
+    if (info.ids.some(id => (store.get(id) || {}).kind === 'task')) renderTasks();
   });
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { runDecay(); renderTasks(); } });
   let day = startOfLocalDay();
@@ -72,49 +85,63 @@ export async function runDecay() {
 }
 
 export function renderTasks() {
+  slider.setValue(readDaily());
   const recs = store.all('task');
-  const prog = dailyProgress(recs);
-  const text = prog.total === 0 ? 'No daily tasks yet' : `${prog.done} of ${prog.total} completed`;
-  $('#progress-text').textContent = text;
-  const bar = $('#progress-bar');
-  bar.setAttribute('aria-valuenow', String(prog.pct));
-  bar.setAttribute('aria-valuetext', `${text} (${prog.pct}%)`);
-  $('#progress-fill').style.width = `${prog.pct}%`;
-
-  refreshTagSuggestions(recs.flatMap(r => r.data.tags));
-
   const open = recs.filter(r => !r.data.archived && !r.data.completed).map(view).sort((a, b) => a.createdAt - b.createdAt);
-  const shown = open;
   const list = $('#task-list');
   const kids = [];
-  const today = shown.filter(t => t.today), other = shown.filter(t => !t.today);
-  if (today.length) { kids.push(h('li', { class: 'section-h', 'aria-hidden': 'true' }, 'Today'), ...today.map(taskRow)); }
-  if (other.length) { kids.push(h('li', { class: 'section-h', 'aria-hidden': 'true' }, today.length ? 'Other' : 'All tasks'), ...other.map(taskRow)); }
-  if (!shown.length) kids.push(h('li', { class: 'empty' }, 'No tasks yet. Add your first one above.'));
+  const today = open.filter(t => t.today), other = open.filter(t => !t.today);
+  if (today.length) kids.push(h('li', { class: 'section-h', 'aria-hidden': 'true' }, 'Today'), ...today.map(taskRow));
+  if (other.length) kids.push(h('li', { class: 'section-h', 'aria-hidden': 'true' }, today.length ? 'Other' : 'All tasks'), ...other.map(taskRow));
+  if (!open.length) kids.push(h('li', { class: 'empty' }, 'No tasks yet. Tap the + button to add one.'));
   list.replaceChildren(...kids);
-
   renderDoneTray(recs);
   renderArchivedTray(recs);
 }
 
+function toggleSub(taskId, subId) {
+  return act(taskId, d => ({ ...d, subtasks: d.subtasks.map(s => (s.id === subId ? { ...s, done: !s.done } : s)) }));
+}
+
 function taskRow(t) {
   const decay = decayLevel(t);
+  const subs = t.subtasks || [];
+  const doneN = subs.filter(s => s.done).length;
+  const isOpen = expandedSubs.has(t.id);
+
   const meta = h('div', { class: 'task-meta' },
-    ...t.tags.map(tag => h('span', { class: 'chip', text: tag })),
     t.parentGoalLabel ? h('span', { class: 'badge', text: t.parentGoalLabel }) : null,
     h('span', { text: t.weight }),
     decay !== 'fresh' ? h('span', { class: 'badge', text: decay === 'aging' ? 'ageing' : 'overdue' }) : null,
+    subs.length ? h('button', {
+      type: 'button', class: 'today-toggle', 'aria-expanded': String(isOpen),
+      'aria-label': `Sub tasks for ${t.title}: ${doneN} of ${subs.length} done`,
+      onclick: () => { if (expandedSubs.has(t.id)) expandedSubs.delete(t.id); else expandedSubs.add(t.id); renderTasks(); },
+    }, `${isOpen ? '▾' : '▸'} ${doneN}/${subs.length}`) : null,
     h('button', {
       type: 'button', class: 'today-toggle', 'aria-pressed': String(!!t.today),
       onclick: () => act(t.id, d => ({ ...d, today: !d.today })),
     }, t.today ? '● Today' : '○ Today'),
   );
+
+  const subList = isOpen && subs.length
+    ? h('ul', { class: 'subs' }, ...subs.map(s => h('li', { class: `sub${s.done ? ' done' : ''}` },
+      h('button', {
+        type: 'button', class: 'check check-sm', 'aria-pressed': String(!!s.done),
+        'aria-label': `${s.done ? 'Mark not done' : 'Mark done'}: ${s.text}`, onclick: () => toggleSub(t.id, s.id),
+      }, h('span')),
+      h('span', { class: 'sub-text', text: s.text }))))
+    : null;
+
   return h('li', { class: 'task', dataset: { decay } },
     h('button', {
       type: 'button', class: 'check', 'aria-pressed': 'false', 'aria-label': `Mark done: ${t.title}`,
       onclick: () => act(t.id, d => ({ ...d, completed: true, completedAt: Date.now() })),
     }, h('span')),
-    h('div', { class: 'task-body' }, h('div', { class: 'task-title', text: t.title }), meta),
+    h('div', { class: 'task-body' },
+      h('div', { class: 'task-title', text: t.title }),
+      t.description ? h('div', { class: 'task-desc', text: t.description }) : null,
+      meta, subList),
     decay !== 'fresh'
       ? h('button', { type: 'button', class: 'btn btn-quiet', 'aria-label': `Renew: ${t.title}`, onclick: () => act(t.id, d => ({ ...d, renewedAt: Date.now() })) }, 'Renew')
       : null,
@@ -126,8 +153,9 @@ function openEdit(id) {
   const rec = store.get(id); if (!rec) return;
   editingId = id;
   $('#edit-task-title').value = rec.data.title;
+  $('#edit-task-desc').value = rec.data.description || '';
   $('#edit-task-weight').value = rec.data.weight;
-  editTags.setTags(rec.data.tags);
+  editSubs.setSubtasks(rec.data.subtasks);
   openDialog($('#dlg-task'));
 }
 
