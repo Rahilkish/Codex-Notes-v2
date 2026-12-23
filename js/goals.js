@@ -3,6 +3,7 @@ import * as store from './store.js';
 import { $, h, uid } from './util.js';
 import { sortItems } from './logic.js';
 import { toast, confirmDialog, openDialog, closeDialog } from './dialogs.js';
+import { createSlider } from './slider.js';
 
 const open = new Set();
 let editingGoalId = null, editingItemId = null, focusAddFor = null;
@@ -19,7 +20,7 @@ export function initGoals() {
     if (!title) return;
     try {
       if (editingGoalId) await store.update(editingGoalId, d => ({ ...d, title, description }));
-      else { const id = uid('g'); await store.save('goal', id, { title, description, color: null }); open.add(id); }
+      else { const id = uid('g'); await store.save('goal', id, { title, description, color: null, progress: 0 }); open.add(id); }
     } catch { fail(); }
     editingGoalId = null;
   });
@@ -91,7 +92,12 @@ function goalCard(g) {
       h('span', { class: 'chev', 'aria-hidden': 'true' }, '▾')),
     h('button', { type: 'button', class: 'btn btn-quiet', 'aria-label': `Edit: ${g.data.title}`, onclick: () => openGoalDialog(g.id) }, 'Edit'));
 
-  const card = h('li', { class: 'goal', dataset: { open: String(isOpen) } }, head);
+  const sliderMount = h('div', { class: 'goal-slider' });
+  createSlider(sliderMount, {
+    label: `Progress: ${g.data.title}`, value: g.data.progress || 0,
+    onCommit: v => store.update(g.id, d => ({ ...d, progress: v })).catch(fail),
+  });
+  const card = h('li', { class: 'goal', dataset: { open: String(isOpen) } }, head, sliderMount);
   if (!isOpen) return card;
 
   const addInput = h('input', { type: 'text', maxlength: 200, placeholder: 'Add a checklist item', 'aria-label': `Add checklist item to ${g.data.title}`, enterkeyhint: 'done', dataset: { addFor: g.id } });
