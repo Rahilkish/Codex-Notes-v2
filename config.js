@@ -10,6 +10,6 @@
 // Find both values in Supabase → Project Settings → API (or "API Keys").
 // ─────────────────────────────────────────────────────────────────────────────
 window.HG_CONFIG = {
-  SUPABASE_URL: 'https://ugijemebixircufsnfvk.supabase.co/rest/v1/',
+  SUPABASE_URL: 'https://ugijemebixircufsnfvk.supabase.co',
   SUPABASE_ANON_KEY: 'sb_publishable_Mxqxqd63r9es9iLYvt2VBw_Ad2XrGog',
 };
