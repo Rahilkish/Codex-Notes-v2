@@ -60,3 +60,22 @@ export function cleanTags(input) {
 export function sortItems(items) {
   return items.slice().sort((a, b) => (a.data.order - b.data.order) || (a.created_at - b.created_at) || a.id.localeCompare(b.id));
 }
+
+export const clampPct = v => Math.max(0, Math.min(100, Math.round(Number(v) || 0)));
+
+/** Sub tasks of a daily task: [{id, text, done}], max 20, text up to 120 chars. */
+export function cleanSubtasks(input) {
+  const out = [];
+  const seen = new Set();
+  for (const raw of Array.isArray(input) ? input : []) {
+    if (!raw || typeof raw.text !== 'string') continue;
+    const text = raw.text.replace(/\s+/g, ' ').trim().slice(0, 120);
+    if (!text) continue;
+    let id = typeof raw.id === 'string' && raw.id ? raw.id.slice(0, 60) : `s_${out.length}`;
+    while (seen.has(id)) id += '_';
+    seen.add(id);
+    out.push({ id, text, done: !!raw.done });
+    if (out.length >= 20) break;
+  }
+  return out;
+}
