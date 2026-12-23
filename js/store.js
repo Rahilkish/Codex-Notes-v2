@@ -121,6 +121,7 @@ export function sanitize(kind, d = {}) {
         description: str(d.description, 500),
         subtasks: cleanSubtasks(d.subtasks),
         weight: ['light', 'solid', 'heavy'].includes(d.weight) ? d.weight : 'solid',
+        progress: clampPct(d.progress),
         today: !!d.today,
         tags: cleanTags(d.tags),
         completed: !!d.completed,
