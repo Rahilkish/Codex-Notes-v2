@@ -35,8 +35,6 @@
       <section id="view-tasks" class="view" aria-labelledby="h-tasks">
         <h1 id="h-tasks">Daily Tasks</h1>
 
-        <div id="daily-slider" class="progress-block"></div>
-
         <ul id="task-list" class="list"></ul>
         <div id="done-tray"></div>
         <div id="archived-tray"></div>
@@ -115,6 +113,8 @@
       <label for="add-desc">Description (optional)</label>
       <textarea id="add-desc" maxlength="500" rows="3"></textarea>
       <div id="add-subs"></div>
+      <label for="add-weight">Effort</label>
+      <select id="add-weight"><option value="light">Light</option><option value="solid" selected>Solid</option><option value="heavy">Heavy</option></select>
       <div class="dlg-actions">
         <span class="grow"></span>
         <button type="button" class="btn" id="add-cancel">Cancel</button>
