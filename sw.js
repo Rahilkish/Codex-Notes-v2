@@ -1,14 +1,14 @@
 // Service worker: offline app shell only. It never touches Supabase or any cross-origin request, and it never
 // caches API responses or user data (those live in IndexedDB). Updates are applied only when the user taps "Update now".
 // BUMP `VERSION` on every deploy (and js/version.js to match) so installed copies notice the new files.
-const VERSION = '1.0.3';
+const VERSION = '1.0.4';
 const CACHE = `hg-shell-${VERSION}`;
 
 // Must all cache successfully, otherwise the install fails and the previous version keeps running.
 const REQUIRED = [
   './', 'index.html', 'style.css', 'manifest.webmanifest',
   'js/app.js', 'js/version.js', 'js/util.js', 'js/logic.js', 'js/store.js', 'js/sync.js',
-  'js/dialogs.js', 'js/tasks.js', 'js/notes.js', 'js/goals.js',
+  'js/dialogs.js', 'js/slider.js', 'js/tasks.js', 'js/notes.js', 'js/goals.js',
   'vendor/supabase.js',
 ];
 // Cached if present; a missing logo or config must not break installation.
